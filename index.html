@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BriefReady — Requirement Clarity Engine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- External Tailwind Config -->
+  <script src="tailwind.config.js"></script>
+  <!-- External CSS -->
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-sandBorder no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Logo & Brand -->
+      <div class="flex items-center gap-3 shrink-0 cursor-pointer" onclick="goToStep(1)">
+        <svg width="36" height="36" viewBox="0 0 52 52" xmlns="http://www.w3.org/2000/svg" class="shrink-0">
+          <rect x="0" y="0" width="52" height="52" rx="12" fill="#141413"></rect>
+          <rect x="12" y="10" width="23" height="30" rx="3.5" fill="#F5EFE6"></rect>
+          <line x1="17" y1="18" x2="30" y2="18" stroke="#141413" stroke-width="2.4" stroke-linecap="round"></line>
+          <line x1="17" y1="25" x2="27" y2="25" stroke="#C85A32" stroke-width="2.4" stroke-linecap="round"></line>
+          <line x1="17" y1="32" x2="24" y2="32" stroke="#9E3B1E" stroke-width="2.4" stroke-linecap="round"></line>
+          <circle cx="36" cy="36" r="10" fill="#C85A32" stroke="#141413" stroke-width="2.5"></circle>
+          <polyline points="31.5,36 34.8,39.3 40.5,33" fill="none" stroke="#F5EFE6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></polyline>
+        </svg>
+        <div class="leading-tight">
+          <div class="flex items-center gap-2">
+            <span class="text-lg font-extrabold tracking-tight text-slateTeal">Brief<span class="text-sageMint">Ready</span></span>
+          </div>
+          <p class="text-[11px] text-slate-500 hidden sm:block">Requirement Clarity Engine</p>
+        </div>
+      </div>
+
+      <!-- Workflow Stepper -->
+      <nav class="hidden lg:flex items-center gap-1 bg-warmSand p-1 rounded-xl border border-sandBorder" aria-label="Workflow steps">
+        <button onclick="goToStep(1)" id="stepBtn1" class="step-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">1. Paste &amp; Scan</button>
+        <span class="text-slate-300 text-xs">→</span>
+        <button onclick="goToStep(2)" id="stepBtn2" class="step-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">2. Review &amp; Quotes</button>
+        <span class="text-slate-300 text-xs">→</span>
+        <button onclick="goToStep(3)" id="stepBtn3" class="step-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">3. Questions &amp; Loop</button>
+        <span class="text-slate-300 text-xs">→</span>
+        <button onclick="goToStep(4)" id="stepBtn4" class="step-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">4. Export Brief</button>
+      </nav>
+
+      <!-- Right Actions -->
+      <div class="flex items-center gap-2">
+        <button id="historyBtn" onclick="toggleHistoryDrawer()" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold border border-sandBorder bg-white hover:bg-warmSand text-slateTeal transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-sageMint" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span class="hidden sm:inline">My History</span>
+        </button>
+
+        <button id="authNavBtn" onclick="openAuthModal('login')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slateTeal hover:bg-slateTeal/90 text-white transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-sageMint" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+          <span id="authNavLabel">Sign In</span>
+        </button>
+
+        <div class="relative">
+          <button onclick="toggleSampleMenu()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-sandBorder bg-white hover:bg-warmSand text-slateTeal transition flex items-center gap-1.5">
+            <span>Sample Briefs</span>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div id="sampleMenu" class="hidden absolute right-0 mt-2 w-64 bg-white rounded-xl shadow-lg border border-sandBorder py-1.5 z-40">
+            <button onclick="loadSample('clothing')" class="w-full text-left px-3.5 py-2 hover:bg-warmSand transition">
+              <div class="text-xs font-semibold text-slateTeal">Clothing Store (Proposal)</div>
+              <div class="text-[11px] text-slate-500 truncate">“affordable and ready soon…”</div>
+            </button>
+            <button onclick="loadSample('portfolio')" class="w-full text-left px-3.5 py-2 hover:bg-warmSand transition">
+              <div class="text-xs font-semibold text-slateTeal">Portfolio &amp; Blog</div>
+              <div class="text-[11px] text-slate-500 truncate">“modern clean portfolio ASAP…”</div>
+            </button>
+            <button onclick="loadSample('tutor')" class="w-full text-left px-3.5 py-2 hover:bg-warmSand transition">
+              <div class="text-xs font-semibold text-slateTeal">Startup MVP App</div>
+              <div class="text-[11px] text-slate-500 truncate">“simple mobile-friendly app…”</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- STEP 1: New Request Input Panel -->
+    <section id="step1Panel" class="space-y-6">
+      <div class="text-center max-w-2xl mx-auto pt-2">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-sageMint/10 text-sageMint border border-sageMint/20 mb-3">
+          Evidence-Backed Requirement Clarification
+        </span>
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-slateTeal tracking-tight">
+          Turn messy client chats into <span class="text-sageMint">quote-verified briefs.</span>
+        </h1>
+        <p class="mt-3 text-sm sm:text-base text-slate-600">
+          Paste any WhatsApp message, email, or call note. BriefReady separates what is <strong>Confirmed</strong> (with verbatim receipts), what is <strong>Unclear</strong>, and what is <strong>Missing</strong>—without silently inventing assumptions.
+        </p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-sandBorder shadow-sm p-5 sm:p-7 max-w-4xl mx-auto">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <label for="rawRequestInput" class="text-sm font-bold text-slateTeal">Raw Client Request</label>
+          </div>
+          <input id="projectTitleInput" type="text" placeholder="Project Title (optional)" class="text-xs px-3 py-1.5 rounded-lg border border-sandBorder bg-warmSand/60 focus:outline-none focus:ring-2 focus:ring-sageMint w-full sm:w-60" value="Clothing Business Website" />
+        </div>
+        <textarea id="rawRequestInput" rows="6" placeholder="e.g., I want a website for my clothing business. Customers should be able to browse products and purchase them online. It should be affordable and ready soon." class="w-full rounded-xl border border-sandBorder bg-warmSand/40 p-4 text-sm text-slateTeal leading-relaxed focus:outline-none focus:ring-2 focus:ring-sageMint focus:bg-white transition"></textarea>
+
+        <!-- One-click Samples -->
+        <div class="mt-4 flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold text-slate-500 mr-1">Try a sample:</span>
+          <button onclick="loadSample('clothing')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-warmSand hover:bg-sandBorder/40 text-slateTeal border border-sandBorder transition">
+            1. Clothing Store (Proposal Example)
+          </button>
+          <button onclick="loadSample('portfolio')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-warmSand hover:bg-sandBorder/40 text-slateTeal border border-sandBorder transition">
+            2. Portfolio &amp; Blog
+          </button>
+          <button onclick="loadSample('tutor')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-warmSand hover:bg-sandBorder/40 text-slateTeal border border-sandBorder transition">
+            3. Startup MVP App
+          </button>
+        </div>
+
+        <!-- Analyze Action -->
+        <div class="mt-6 flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-sandBorder">
+          <div class="flex items-center gap-2 text-xs text-slate-500">
+            <span class="inline-block w-2 h-2 rounded-full bg-sageMint"></span>
+            <span>Quote-Grounding Guardrail Active</span>
+          </div>
+          <button id="analyzeBtn" onclick="runAnalysis()" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-slateTeal hover:bg-slateTeal/90 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4 text-sageMint" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            <span>Analyze Request</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3 Core Principles Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-4xl mx-auto">
+        <div class="bg-white rounded-xl border border-sandBorder p-4">
+          <div class="text-xs font-bold uppercase tracking-wider text-sageMint mb-1">1. Evidence-Based</div>
+          <p class="text-xs text-slate-600 leading-relaxed">Every <em>Confirmed</em> item must pass a verbatim substring check against the original text or client reply.</p>
+        </div>
+        <div class="bg-white rounded-xl border border-sandBorder p-4">
+          <div class="text-xs font-bold uppercase tracking-wider text-amberWarm mb-1">2. Honest Gaps</div>
+          <p class="text-xs text-slate-600 leading-relaxed">Vague words like <em>"modern"</em>, <em>"affordable"</em>, or <em>"soon"</em> are automatically flagged <strong>To be confirmed</strong>.</p>
+        </div>
+        <div class="bg-white rounded-xl border border-sandBorder p-4">
+          <div class="text-xs font-bold uppercase tracking-wider text-terracotta mb-1">3. Human Approval</div>
+          <p class="text-xs text-slate-600 leading-relaxed">Developers edit, toggle statuses, run iterative client reply loops, and export a sign-off-ready PDF.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- WORKSPACE HEADER BAR (Visible in Steps 2, 3, 4) -->
+    <div id="workspaceHeader" class="hidden mb-5 bg-white rounded-2xl border border-sandBorder p-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
+      <div class="flex flex-wrap items-center gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 id="wsProjectTitle" class="text-lg font-bold text-slateTeal">Project Brief</h2>
+            <span id="revisionBadge" class="px-2 py-0.5 rounded-md text-xs font-bold bg-slateTeal text-white">v1</span>
+          </div>
+          <div id="guardrailPill" class="mt-1 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sageMint/10 text-sageMint border border-sageMint/20">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            <span id="guardrailText">0/0 quotes verified verbatim • 0 hallucinations passed</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Completeness Meter -->
+      <div class="flex items-center gap-4 min-w-[240px]">
+        <div class="flex-1">
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span class="font-semibold text-slateTeal">Brief Completeness</span>
+            <span id="completenessPct" class="font-bold text-sageMint">0%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-sandBorder/60 overflow-hidden flex">
+            <div id="barConfirmed" class="bg-sageMint h-full transition-all duration-300" style="width: 0%"></div>
+            <div id="barUnclear" class="bg-amber-400 h-full transition-all duration-300" style="width: 0%"></div>
+            <div id="barMissing" class="bg-terracotta h-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] text-slate-500 mt-1">
+            <span id="countConfirmedLabel">0 Confirmed</span>
+            <span id="countUnclearLabel">0 Unclear</span>
+            <span id="countMissingLabel">0 Missing</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile / Quick Tab Switcher -->
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button onclick="goToStep(2)" id="subTab2" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition">Review &amp; Quotes</button>
+        <button onclick="goToStep(3)" id="subTab3" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition">Questions &amp; Loop</button>
+        <button onclick="goToStep(4)" id="subTab4" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition">Export Brief</button>
+      </div>
+    </div>
+
+    <!-- STEP 2: Split-View Review Workspace (Hero Screen) -->
+    <section id="step2Panel" class="hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Left Panel: Locked Original Request -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-sandBorder shadow-sm p-5 lg:sticky lg:top-20">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-slateTeal" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+              <h3 class="text-sm font-bold text-slateTeal">Locked Original Request</h3>
+            </div>
+          </div>
+          <div id="originalTextContainer" class="space-y-3 max-h-[520px] overflow-y-auto custom-scroll pr-1"></div>
+        </div>
+
+        <!-- Right Panel: Interactive Brief Buckets -->
+        <div class="lg:col-span-7 space-y-4">
+          <!-- Confirmed Bucket -->
+          <div class="bg-white rounded-2xl border border-sandBorder shadow-sm p-5">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-sageMint"></span>
+                <h3 class="text-sm font-bold text-slateTeal">Confirmed Requirements</h3>
+                <span id="badgeConfirmedCount" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sageMint/10 text-sageMint">0</span>
+              </div>
+              <button onclick="addManualItem('confirmed')" class="text-xs font-semibold text-sageMint hover:underline">+ Add Requirement</button>
+            </div>
+            <div id="confirmedList" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Unclear Bucket -->
+          <div class="bg-white rounded-2xl border border-sandBorder shadow-sm p-5">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                <h3 class="text-sm font-bold text-slateTeal">Unclear / Ambiguous Terms</h3>
+                <span id="badgeUnclearCount" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">0</span>
+              </div>
+              <button onclick="addManualItem('unclear')" class="text-xs font-semibold text-amberWarm hover:underline">+ Add Requirement</button>
+            </div>
+            <div id="unclearList" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Missing Bucket -->
+          <div class="bg-white rounded-2xl border border-sandBorder shadow-sm p-5">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-terracotta"></span>
+                <h3 class="text-sm font-bold text-slateTeal">Missing Details (To be confirmed)</h3>
+                <span id="badgeMissingCount" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-terracotta/10 text-terracotta">0</span>
+              </div>
+              <button onclick="addManualItem('missing')" class="text-xs font-semibold text-terracotta hover:underline">+ Add Requirement</button>
+            </div>
+            <div id="missingList" class="space-y-2.5"></div>
+          </div>
+
+          <div class="flex justify-end">
+            <button onclick="goToStep(3)" class="px-5 py-2.5 rounded-xl bg-slateTeal text-white text-sm font-semibold hover:bg-slateTeal/90 transition">
+              Next: Client Questions &amp; Reply Loop →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 3: Prioritized Client Questions & Iterative Feedback Loop -->
+    <section id="step3Panel" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Left: Ranked Client Questions -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-sandBorder shadow-sm p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-base font-bold text-slateTeal">Prioritised Client Questions</h3>
+              <p class="text-xs text-slate-500">Ranked by impact on scope, budget, and timeline.</p>
+            </div>
+            <button onclick="copyAllQuestions()" class="px-3.5 py-2 rounded-xl bg-sageMint text-white text-xs font-semibold hover:bg-sageMint/90 transition flex items-center gap-1.5 self-start sm:self-auto">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+              <span>Copy All Questions</span>
+            </button>
+          </div>
+          <div id="questionsList" class="space-y-3"></div>
+        </div>
+
+        <!-- Right: Iterative Client Reply Loop -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-white rounded-2xl border border-sandBorder shadow-sm p-5">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-base font-bold text-slateTeal">Paste Client Reply</h3>
+            </div>
+            <p class="text-xs text-slate-500 mb-3">
+              Paste the client's answers below to increment the brief revision (e.g., <code class="font-semibold">v1 → v2</code>) and re-run quote verification.
+            </p>
+            <textarea id="clientReplyInput" rows="5" placeholder="Example: Budget is 40k-50k INR, MVP launch in 4 weeks, UPI and cards only..." class="w-full rounded-xl border border-sandBorder bg-warmSand/40 p-3 text-sm text-slateTeal focus:outline-none focus:ring-2 focus:ring-sageMint focus:bg-white"></textarea>
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <button onclick="loadSampleReply()" class="text-xs font-semibold text-sageMint hover:underline">
+                Load Sample Client Reply
+              </button>
+              <button id="reanalyzeBtn" onclick="submitClientReply()" class="px-4 py-2 rounded-xl bg-slateTeal text-white text-xs font-semibold hover:bg-slateTeal/90 transition flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-sageMint" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                <span>Re-Analyze &amp; Update Brief</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Revision Log -->
+          <div class="bg-white rounded-2xl border border-sandBorder shadow-sm p-5">
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Revision History</h4>
+            </div>
+            <ul id="revisionLogList" class="space-y-2 text-xs text-slate-600"></ul>
+          </div>
+
+          <div class="flex justify-end">
+            <button onclick="goToStep(4)" class="px-5 py-2.5 rounded-xl bg-slateTeal text-white text-sm font-semibold hover:bg-slateTeal/90 transition">
+              Next: Deliverables &amp; Export Brief →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 4: Deliverables Checklist & Exportable PDF Brief -->
+    <section id="step4Panel" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Deliverables Editor (Left) -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-sandBorder shadow-sm p-5 space-y-4 no-print">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-bold text-slateTeal">Deliverables Checklist</h3>
+              <p class="text-xs text-slate-500">Check off or edit deliverables before client sign-off.</p>
+            </div>
+            <button onclick="addDeliverable()" class="text-xs font-semibold text-sageMint hover:underline">+ Add Item</button>
+          </div>
+          <div id="deliverablesList" class="space-y-2"></div>
+
+          <div class="pt-4 border-t border-sandBorder space-y-2">
+            <button onclick="downloadPdfBrief()" class="w-full py-2.5 rounded-xl bg-slateTeal text-white text-sm font-semibold hover:bg-slateTeal/90 transition flex items-center justify-center gap-2">
+              <svg class="w-4 h-4 text-sageMint" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+              <span>Download PDF Brief</span>
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="copyMarkdownBrief()" class="py-2 rounded-xl border border-sandBorder bg-warmSand hover:bg-sandBorder/40 text-slateTeal text-xs font-semibold transition">
+                Copy Markdown Brief
+              </button>
+              <button onclick="downloadJsonBrief()" class="py-2 rounded-xl border border-sandBorder bg-warmSand hover:bg-sandBorder/40 text-slateTeal text-xs font-semibold transition">
+                Download JSON Schema
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Printable PDF Preview (Right) -->
+        <div id="pdfExportArea" class="lg:col-span-7 bg-white rounded-2xl border border-sandBorder shadow-sm p-6 sm:p-8 space-y-5">
+          <div class="flex items-start justify-between border-b border-sandBorder pb-4">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-widest text-sageMint">BriefReady Sign-Off Specification</div>
+              <h2 id="pdfTitle" class="text-2xl font-extrabold text-slateTeal mt-1">Project Brief</h2>
+              <p id="pdfMeta" class="text-xs text-slate-500 mt-1">Revision v1</p>
+            </div>
+            <div class="text-right">
+              <span id="pdfCompleteness" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-sageMint/10 text-sageMint border border-sageMint/20">0% Complete</span>
+            </div>
+          </div>
+
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-sageMint mb-2">1. Confirmed Requirements (Quote-Backed)</h4>
+            <ul id="pdfConfirmed" class="space-y-1.5 text-xs text-slate-700 list-disc pl-5"></ul>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-amberWarm mb-2">2. Unclear Items (TBC)</h4>
+              <ul id="pdfUnclear" class="space-y-1 text-xs text-slate-700 list-disc pl-5"></ul>
+            </div>
+            <div>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-terracotta mb-2">3. Missing Details (TBC)</h4>
+              <ul id="pdfMissing" class="space-y-1 text-xs text-slate-700 list-disc pl-5"></ul>
+            </div>
+          </div>
+
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slateTeal mb-2">4. Prioritised Client Questions</h4>
+            <ol id="pdfQuestions" class="space-y-1 text-xs text-slate-700 list-decimal pl-5"></ol>
+          </div>
+
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slateTeal mb-2">5. Deliverables Checklist</h4>
+            <ul id="pdfDeliverables" class="space-y-1 text-xs text-slate-700"></ul>
+          </div>
+
+          <div class="border-t border-sandBorder pt-3 flex items-center justify-between text-[11px] text-slate-400">
+            <span>Verified by BriefReady Quote-Grounding Guardrail</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slateTeal text-white text-xs font-semibold shadow-lg transition no-print"></div>
+
+  <!-- Auth / Login Modal -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 bg-slateTeal/50 backdrop-blur-[2px] flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl border border-sandBorder shadow-2xl w-full max-w-md p-6 relative">
+      <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slateTeal text-sm font-bold" aria-label="Close">✕</button>
+      <div class="flex items-center gap-2.5 mb-4">
+        <div class="w-9 h-9 rounded-xl bg-slateTeal flex items-center justify-center text-warmSand font-extrabold text-sm">BR</div>
+        <div>
+          <h3 id="authModalTitle" class="text-lg font-extrabold text-slateTeal leading-tight">Sign in to BriefReady</h3>
+          <p class="text-xs text-slate-500">Save your analyzed briefs &amp; access history anytime.</p>
+        </div>
+      </div>
+
+      <!-- Mode Switch Tabs -->
+      <div class="grid grid-cols-2 gap-1 bg-warmSand p-1 rounded-xl border border-sandBorder mb-4">
+        <button type="button" id="tabLogin" onclick="switchAuthMode('login')" class="py-1.5 rounded-lg text-xs font-semibold bg-slateTeal text-white transition">Sign In</button>
+        <button type="button" id="tabSignup" onclick="switchAuthMode('signup')" class="py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slateTeal transition">Create Account</button>
+      </div>
+
+      <form onsubmit="handleAuthSubmit(event)" class="space-y-3">
+        <div id="authNameField" class="hidden">
+          <label for="authNameInput" class="block text-xs font-semibold text-slateTeal mb-1">Full Name</label>
+          <input id="authNameInput" type="text" placeholder="e.g., Jahnavi Trivedi" class="w-full px-3 py-2 rounded-xl border border-sandBorder bg-warmSand/40 text-sm text-slateTeal focus:outline-none focus:ring-2 focus:ring-sageMint focus:bg-white" />
+        </div>
+        <div>
+          <label for="authEmailInput" class="block text-xs font-semibold text-slateTeal mb-1">Email Address</label>
+          <input id="authEmailInput" type="email" required placeholder="you@example.com" class="w-full px-3 py-2 rounded-xl border border-sandBorder bg-warmSand/40 text-sm text-slateTeal focus:outline-none focus:ring-2 focus:ring-sageMint focus:bg-white" />
+        </div>
+        <div>
+          <label for="authPasswordInput" class="block text-xs font-semibold text-slateTeal mb-1">Password</label>
+          <input id="authPasswordInput" type="password" required minlength="6" placeholder="Minimum 6 characters" class="w-full px-3 py-2 rounded-xl border border-sandBorder bg-warmSand/40 text-sm text-slateTeal focus:outline-none focus:ring-2 focus:ring-sageMint focus:bg-white" />
+        </div>
+        <p id="authErrorMsg" class="hidden text-xs font-semibold text-terracotta bg-terracotta/10 border border-terracotta/20 rounded-lg px-3 py-2"></p>
+        <button id="authSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-sageMint hover:bg-terracotta text-white text-sm font-semibold shadow-sm transition">
+          Sign In
+        </button>
+      </form>
+
+      <div class="mt-4 pt-3 border-t border-sandBorder flex items-center justify-between text-[11px] text-slate-500">
+        <span>Demo session — accounts &amp; history stay in this tab.</span>
+        <button type="button" onclick="closeAuthModal()" class="font-semibold text-slateTeal hover:underline">Continue as Guest</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Saved History Drawer -->
+  <div id="historyDrawer" class="hidden fixed inset-0 z-50 flex justify-end no-print">
+    <div onclick="toggleHistoryDrawer()" class="flex-1 bg-slateTeal/40 backdrop-blur-[1px]"></div>
+    <div class="w-full max-w-sm bg-white h-full border-l border-sandBorder shadow-2xl flex flex-col">
+      <div class="p-4 border-b border-sandBorder flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-slateTeal">Saved Brief History</h3>
+          <p id="historyUserEmail" class="text-[11px] text-slate-500"></p>
+        </div>
+        <button onclick="toggleHistoryDrawer()" class="text-slate-400 hover:text-slateTeal text-sm font-bold">✕</button>
+      </div>
+      <div id="historyList" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-2.5"></div>
+      <div class="p-4 border-t border-sandBorder flex items-center justify-between">
+        <span class="text-[11px] text-slate-500">Signed in locally for this session</span>
+        <button onclick="logoutUser()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-terracotta/30 text-terracotta hover:bg-terracotta/10 transition">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div id="loadingOverlay" class="hidden fixed inset-0 z-50 bg-slateTeal/30 backdrop-blur-[2px] flex items-center justify-center no-print">
+    <div class="bg-white rounded-2xl border border-sandBorder shadow-xl px-6 py-5 flex items-center gap-3">
+      <div class="w-5 h-5 border-2 border-sageMint border-t-transparent rounded-full animate-spin"></div>
+      <div class="text-sm font-semibold text-slateTeal">Analyzing &amp; verifying quotes…</div>
+    </div>
+  </div>
+
+  <!-- External JavaScript -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      getDocs,
+      query,
+      orderBy,
+      limit
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB9MCUomn920kwDhUFv_Czcfe1W9IyUrw4",
+      authDomain: "briefready-8ce6b.firebaseapp.com",
+      projectId: "briefready-8ce6b",
+      storageBucket: "briefready-8ce6b.firebasestorage.app",
+      messagingSenderId: "761888257274",
+      appId: "1:761888257274:web:206c236f5141fa6c2c0543",
+      measurementId: "G-58STT1TXNY"
+    };
+
+    try {
+      const app = initializeApp(firebaseConfig);
+      getAnalytics(app);
+      const db = getFirestore(app,"default");
+
+      window.BriefReadyFirestore = {
+        async saveBrief(snapshot) {
+          const safeTitle = (snapshot.title || "brief").toLowerCase().replace(/[^a-z0-9]+/g, "_");
+          const id = `${safeTitle}_v${snapshot.revision || 1}`;
+          await setDoc(doc(db, "briefs", id), {
+            ...snapshot,
+            updatedAt: new Date().toISOString()
+          }, { merge: true });
+          return id;
+        },
+        async listBriefs() {
+          const q = query(collection(db, "briefs"), orderBy("updatedAt", "desc"), limit(20));
+          const snap = await getDocs(q);
+          return snap.docs.map(d => d.data());
+        }
+      };
+    } catch (err) {
+      console.warn("Firebase Firestore init failed:", err);
+    }
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>

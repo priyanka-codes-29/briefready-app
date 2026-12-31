@@ -1,0 +1,14 @@
+backend/.env
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+node_modules/
+# Firebase secret key
+backend/firebase-service-account.json
+*-firebase-adminsdk-*.json
+
+# OS junk files
+.DS_Store
+Thumbs.db
